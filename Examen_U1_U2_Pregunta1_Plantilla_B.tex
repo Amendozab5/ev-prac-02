@@ -129,12 +129,12 @@
 		\toprule
 		\textbf{Criterio del caso} & \textbf{Monolito modular} & \textbf{SOA (servicios)} & \textbf{Microservicios síncronos} & \textbf{Microservicios con cola de mensajes} \\
 		\midrule
-		Portal saturado que bloquea el envío de lecturas & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Pasarela de pagos que tarda hasta 25 s & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Pérdida de señal de 15 a 60 min & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Actualizar sin detener el sistema & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Equipo de 3 desarrolladores & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Costo de operación con 3 servidores & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
+		Portal saturado que bloquea el envío de lecturas & No cambia: misma BD & Mejora Parcial & Mejora Parcial & Resuelve: cola aísla lecturas\\
+		Pasarela de pagos que tarda hasta 25 s &  No cambia: bloquea & Mejora parcial & No resuelve: espera 25 s & Resuelve: cobro asíncrono\\
+		Pérdida de señal de 15 a 60 min & No cambia & No cambia sola & Empeora: REST falla & Resuelve: buffer y cola \\
+		Actualizar sin detener el sistema & Mejora poco& Mejora & Mejora & Resuelve: por servicio \\
+		Equipo de 3 desarrolladores & Adecuado & Empeora: ESB pesado & Empeora: muchos servicios & Riesgo medio: híbrido \\
+		Costo de operación con 3 servidores & Bajo & Alto & Medio/alto & Medio: bróker \\
 		\bottomrule
 	\end{tabularx}
 	\renewcommand{\arraystretch}{1}
@@ -142,13 +142,13 @@
 \end{respuesta}
 
 \begin{respuesta}[a.2 -- Decisión y opciones descartadas]
-	\textbf{Opción elegida (o combinación):} \guia{...}
+	\textbf{Opción elegida (o combinación):} Híbrido: monolito modular para portal y plantillas, más microservicios con cola de mensajes para lecturas, pagos y SMS.
 	\vspace{0.8cm}
 
-	\textbf{Por qué descarto cada una de las otras opciones (con datos del caso):} \guia{...}
+	\textbf{Por qué descarto cada una de las otras opciones (con datos del caso):} Monolito puro: actualizar detiene 1 hora y perdío un día de lecturas; el portal saturado del 1 al 5 bloquea las tabletas. SOA: ESB pesado para 3 desarrolladores y 3 servidores. Microservicios síncronos: la pasarela de 25 s bloquea plantillas y los cortes de 15 a 60 min impiden enviar 18000 lecturas al día
 	\vspace{1.6cm}
 
-	\textbf{Qué pierdo al elegir esta opción:} \guia{...}
+	\textbf{Qué pierdo al elegir esta opción:}  Pierdo simplicidad: más despliegue y monitoreo para solo 3 desarrolladores, y acepto consistencia eventual al sincronizar lecturas offiline.
 	\vspace{0.8cm}
 \end{respuesta}
 
@@ -156,7 +156,7 @@
 \inciso{b}{1,5/10} Dibuja los componentes de la opción que elegiste y cómo se comunican. Distingue con líneas distintas la comunicación síncrona de la asíncrona, e indica qué funciones del caso separas y cuáles dejas juntas.
 
 \begin{respuesta}[b.1 -- Diagrama de componentes y comunicación]
-	\guia{Reemplace el esqueleto por su diagrama. Use líneas continuas para comunicación sincrónica y discontinuas para asíncrona.}
+	
 
 	\begin{center}
 		\begin{tikzpicture}[
@@ -164,11 +164,27 @@
 			sinc/.style={-{Stealth}, thick, uteqBlue},
 			asinc/.style={-{Stealth}, thick, dashed, uteqTeal}
 			]
-			\node[comp] (c1) {Componente 1};
-			\node[comp, right=1.6cm of c1] (c2) {Componente 2};
-			\node[comp, below=1.2cm of c1] (c3) {Componente 3};
-			\draw[sinc] (c1) -- node[above, font=\scriptsize]{protocolo} (c2);
-			\draw[asinc] (c1) -- node[left, font=\scriptsize]{evento} (c3);
+			\node[comp] (tab) {Tabletas};
+			\node[comp, right=1.2cm of tab] 
+			(cola) {RabbitMQ};
+			\node[comp, right=1.2cm of cola]
+			(lec) {Srv. Lecturas};
+			\node[comp, right=1.2cm of tab]
+			(ext) {Pasarelas/SMS};
+			\node[comp, right=1.2cm of cola]
+			(pag) {Worker Pagos/SMS};
+			\node[comp, right=1.2cm of lec]
+			(mono) {Monolito};
+			\draw[asinc] (tab) --
+			node[above, font=\tiny] {cola}
+			(cola);
+			\draw[asinc] (cola) -- (lec);
+			\draw[asinc] (cola) -- (pag);
+			\draw[asinc] (pag) -- (ext);
+			\draw[asinc] (mono) --
+			node[right, font =\tiny{REST}
+			(lec);
+			
 		\end{tikzpicture}
 	\end{center}
 \end{respuesta}
