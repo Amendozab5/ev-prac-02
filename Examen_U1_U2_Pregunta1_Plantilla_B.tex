@@ -164,27 +164,24 @@
 			sinc/.style={-{Stealth}, thick, uteqBlue},
 			asinc/.style={-{Stealth}, thick, dashed, uteqTeal}
 			]
-			\node[comp] (tab) {Tabletas};
-			\node[comp, right=1.2cm of tab] 
-			(cola) {RabbitMQ};
-			\node[comp, right=1.2cm of cola]
-			(lec) {Srv. Lecturas};
-			\node[comp, right=1.2cm of tab]
-			(ext) {Pasarelas/SMS};
-			\node[comp, right=1.2cm of cola]
-			(pag) {Worker Pagos/SMS};
-			\node[comp, right=1.2cm of lec]
-			(mono) {Monolito};
-			\draw[asinc] (tab) --
-			node[above, font=\tiny] {cola}
-			(cola);
-			\draw[asinc] (cola) -- (lec);
-			\draw[asinc] (cola) -- (pag);
-			\draw[asinc] (pag) -- (ext);
-			\draw[asinc] (mono) --
-			node[right, font =\tiny{REST}
-			(lec);
-			
+			\node[comp] (t) {Tabletas};
+			\node[comp, right=1.2cm of t] 
+			(q) {RabbitMQ};
+			\node[comp, right=1.2cm of q]
+			(l) {Srv. Lecturas};
+			\node[comp, below=1.2cm of t]
+			(m) {Monolito};
+			\node[comp, below=1.2cm of q]
+			(p) {Worker Pagos/SMS};
+			\node[comp, right=1.2cm of p]
+			(e) {Pasarelas/SMS};
+			\draw[asinc] (t) --
+			node[above,font=\tiny] {cola} (q);
+			\draw[asinc] (q) -- (l);
+			\draw[asinc] (q) -- (p);
+			\draw[sinc] (m) --
+			node[above,font =\tiny]{REST} (l);
+			\draw[asinc] (p) -- (e);
 		\end{tikzpicture}
 	\end{center}
 \end{respuesta}
@@ -195,11 +192,11 @@
 		\toprule
 		\textbf{Función del caso} & \textbf{¿Separada o junta?} & \textbf{Con qué componente queda y por qué} \\
 		\midrule
-		Registro de lecturas & \guia{...} & \guia{...} \\
-		Cálculo de planillas & \guia{...} & \guia{...} \\
-		Cobro en línea & \guia{...} & \guia{...} \\
-		Notificaciones por SMS & \guia{...} & \guia{...} \\
-		Portal ciudadano & \guia{...} & \guia{...} \\
+		Registro de lecturas & Separada & Srv. Lecturas + cola: recibe 18000/día y cortes de 15-60min\\
+		Cálculo de planillas & Junta & Monolito modular: cálculo mensual con BD \\
+		Cobro en línea & Separada & Worker Pagos: aísla los 25 s de la pasarela \\
+		Notificaciones por SMS & Separada & Worker SMS: falla si el proveedor no frena pagos\\
+		Portal ciudadano & Junta & Monolito modular: cansulta deuda sin afectar lecturas \\
 		\bottomrule
 	\end{tabularx}
 	\renewcommand{\arraystretch}{1}
@@ -215,10 +212,10 @@
 		\toprule
 		\textbf{Interacción} & \textbf{Síncrona o asíncrona} & \textbf{Tecnología} & \textbf{Si el receptor está caído} & \textbf{Justificación con datos del caso} \\
 		\midrule
-		1. Un lecturista envía una lectura desde su tableta & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		2. El portal solicita el cobro a la pasarela de pagos & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		3. Un ciudadano consulta su deuda & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		4. Al confirmarse un pago, se envía el SMS y se actualiza la deuda & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
+		1. Un lecturista envía una lectura desde su tableta & Asíncrona & Cola (RabbitMQ) & Guarda local y reintenta & Señal cae 15-60 min; 18000 lecturas/día \\
+		2. El portal solicita el cobro a la pasarela de pagos & Asíncrona & Cola + webhook & Queda pendiente & Pasarela tarda 25 s y bloquea planillas\\
+		3. Un ciudadano consulta su deuda & Síncrona & REST (GET) & Error 503 o caché & Respuesta inmediata miles de consultas días 1-5 \\
+		4. Al confirmarse un pago, se envía el SMS y se actualiza la deuda & Asíncrona & Cola (RabbitMQ) & Queda en cola & Proveedor SMS externo puede fallar \\
 		\bottomrule
 	\end{tabularx}
 	\renewcommand{\arraystretch}{1}
@@ -226,8 +223,8 @@
 \end{respuesta}
 
 \begin{respuesta}[c.2 -- ¿Cola de mensajes o registro de eventos?]
-	\textbf{Para las interacciones asíncronas elijo:} \guia{cola de mensajes / registro de eventos / ambos.}\\
-	\textbf{Justificación (orden de los mensajes, si hay que volver a leer eventos pasados, número de consumidores, costo de operación):} \guia{...}
+	\textbf{Para las interacciones asíncronas elijo:} Cola de mensajes (RabbitMQ)\\
+	\textbf{Justificación (orden de los mensajes, si hay que volver a leer eventos pasados, número de consumidores, costo de operación):} Uso cola por reintentos simples y bajo costo con 3 servidores y 3 desarrolladores. No necesito releer eventos pasados; las lecturas y SMS  requieren orden por díspositivo y pocos consumidores.
 	\vspace{1.2cm}
 \end{respuesta}
 
@@ -240,10 +237,11 @@
 		\toprule
 		\textbf{Contenedor (servicio)} & \textbf{Servidor} & \textbf{Red(es)} & \textbf{Volumen} & \textbf{Por qué ahí} \\
 		\midrule
-		\guia{...} & \guia{S1/S2/S3} & \guia{...} & \guia{sí/no} & \guia{...} \\
-		\guia{...} & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		\guia{...} & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		\guia{...} & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
+		Portal-web & S1 & front & No & Aisla miles de consultas del 1 al 5 \\
+		Api-planillas/BD & S2 & app & Si & Núcleo y PostgreSQL persistente \\
+		Srv-lecturas & S3 & app & Si & Recibe 18000 lecturas/día sin portal \\
+		RabbitMQ & S3 & app & Si & Bróker desacopla lecturas, pagos y SMS\\
+		Worker-pagos-sms & S2 & app & No & Aísla los 25 s de pasarela y SMS\\
 		\bottomrule
 	\end{tabularx}
 	\renewcommand{\arraystretch}{1}
@@ -251,10 +249,10 @@
 \end{respuesta}
 
 \begin{respuesta}[d.2 -- Justificación]
-	\textbf{Cómo evito que el portal afecte al envío de lecturas:} \guia{...}
+	\textbf{Cómo evito que el portal afecte al envío de lecturas:} Separo el portal en S1 con red front, mientras lecturas y RabbitMQ van en S3 con red app; así miles de consultas del 1 al 5 no saturan las tabletas ni el registro de 18000 lecturas/día.
 	\vspace{0.8cm}
 
-	\textbf{Cómo actualizo un servicio sin perder datos:} \guia{...}
+	\textbf{Cómo actualizo un servicio sin perder datos:} Uso volúmenes persistentes pgdata y rabbit fuera del contenedor, y actualizo servicio por servicio con docker compose up -d --no-deps para evitar la parada de 1 hora que perdió un día de lecturas.
 	\vspace{0.8cm}
 \end{respuesta}
 
