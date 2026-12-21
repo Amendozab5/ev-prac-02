@@ -260,14 +260,14 @@
 \inciso{e}{1,25/10, Unidad I} Cuando un lecturista pierde la señal durante 60 minutos, el sistema queda dividido en dos partes que no se comunican. Decide qué debe priorizar el sistema en ese momento: \textbf{seguir registrando lecturas}, aunque la sede central vea datos desactualizados (disponibilidad), o \textbf{rechazar registros} hasta que vuelva la conexión (consistencia). Justifica tu decisión con el modelo CAP. Explica cómo se pondrían de acuerdo los datos cuando vuelva la conexión, por ejemplo qué pasa si la lectura del mismo medidor se registró dos veces.
 
 \begin{respuesta}[e -- Decisión según el modelo CAP]
-	\textbf{Mi sistema prioriza:} \guia{disponibilidad (AP) / consistencia (CP).}\\
-	\textbf{Justificación con el modelo CAP y los datos del caso:} \guia{...}
+	\textbf{Mi sistema prioriza:} Disponibilidad (AP).\\
+	\textbf{Justificación con el modelo CAP y los datos del caso:} Ante la partición (P) por corte de 15 a 60 min, priorizo AP para que los 12 lecturistas sigan registrando las 18000 lecturas/día sin perderlas como en la caída anterior; sacrifico la consistencia porque la sede verá datos desactualizados hasta sincronizar.
 	\vspace{1.0cm}
 
-	\textbf{Cómo se reconcilian los datos al volver la conexión:} \guia{...}
+	\textbf{Cómo se reconcilian los datos al volver la conexión:} La tableta enviá la cola pendiente con fecha, hora y UUID; el servidor aplica la lectura más reciente por medidor y actualiza la BD central.
 	\vspace{1.0cm}
 
-	\textbf{Cómo evito que una lectura quede registrada dos veces:} \guia{...}
+	\textbf{Cómo evito que una lectura quede registrada dos veces:} Uso clave idempotente (medidor, fecha, lecturista) más UUID generado sin conexión, si el servidor ya la tiene, ignora el duplicado.
 	\vspace{0.8cm}
 \end{respuesta}
 

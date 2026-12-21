@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.12.2)  21 DEC 2026 14:45
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.12.2)  21 DEC 2026 15:27
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1148,11 +1148,11 @@ not changed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 32912 strings out of 467310
- 672132 string characters out of 5402814
+ 32922 strings out of 467310
+ 672244 string characters out of 5402814
  1165667 words of memory out of 5000000
  61684 multiletter control sequences out of 15000+600000
- 695471 words of font info for 148 fonts, out of 8000000 for 9000
+ 695908 words of font info for 153 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  106i,12n,108p,1033b,1063s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/Users/aamen/AppData/Local/Programs/MiKTeX/fonts/type1/public/lm/lmbx10.pf
@@ -1162,7 +1162,7 @@ b><C:/Users/aamen/AppData/Local/Programs/MiKTeX/fonts/type1/public/lm/lmr10.pfb
 <C:/Users/aamen/AppData/Local/Programs/MiKTeX/fonts/type1/public/lm/lmr6.pfb><C
 :/Users/aamen/AppData/Local/Programs/MiKTeX/fonts/type1/public/lm/lmri10.pfb><C
 :/Users/aamen/AppData/Local/Programs/MiKTeX/fonts/type1/public/lm/lmtt10.pfb>
-Output written on Examen_U1_U2_Pregunta1_Plantilla_B.pdf (6 pages, 224901 bytes
+Output written on Examen_U1_U2_Pregunta1_Plantilla_B.pdf (6 pages, 224213 bytes
 ).
 PDF statistics:
  115 PDF objects out of 1000 (max. 8388607)
